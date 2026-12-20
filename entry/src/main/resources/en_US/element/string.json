@@ -1,0 +1,76 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "ntfy push receiver"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "NtfyLite main UI"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "NtfyLite"
+    },
+    {
+      "name": "settings_title",
+      "value": "Server settings"
+    },
+    {
+      "name": "server_hint",
+      "value": "Server URL, e.g. https://ntfy.sh"
+    },
+    {
+      "name": "token_hint",
+      "value": "Access token (optional), e.g. tk_xxx or user:pass"
+    },
+    {
+      "name": "topics_hint",
+      "value": "Topics, comma-separated, e.g. mytopic"
+    },
+    {
+      "name": "enable_label",
+      "value": "Enable background receiving"
+    },
+    {
+      "name": "save_button",
+      "value": "Save & connect"
+    },
+    {
+      "name": "status_disabled",
+      "value": "Disabled"
+    },
+    {
+      "name": "status_connecting",
+      "value": "Connecting…"
+    },
+    {
+      "name": "status_connected",
+      "value": "Connected"
+    },
+    {
+      "name": "status_reconnecting",
+      "value": "Reconnecting…"
+    },
+    {
+      "name": "status_error_auth",
+      "value": "Auth failed, check token"
+    },
+    {
+      "name": "status_error_server",
+      "value": "Server unreachable"
+    },
+    {
+      "name": "recent_title",
+      "value": "Recent messages"
+    },
+    {
+      "name": "no_messages",
+      "value": "No messages yet"
+    },
+    {
+      "name": "keepalive_title",
+      "value": "NtfyLite running in background"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+# 构建产物
+/.hvigor
+/entry/build
+/entry/.preview
+/build
+/oh_modules
+/entry/oh_modules
+*.hap
+
+# 日志 / IDE
+*.log
+.idea
+.DS_Store
+
+# 签名私钥与密码：不进仓库，保留在本机 signing/
+signing/.keystore-pwd
+signing/*.p12
+
+# 签名材料（证书/Profile/设备ID）属隐私，不进仓库，保留在本机 signing/
+signing/*.cer
+signing/*.p7b
+signing/*.csr
+signing/device-ids.txt
+signing/unsigned-profile.json
+signing/oh/

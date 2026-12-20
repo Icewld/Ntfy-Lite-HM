@@ -1,0 +1,76 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "ntfy 推送接收器"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "NtfyLite 主界面"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "NtfyLite"
+    },
+    {
+      "name": "settings_title",
+      "value": "服务器设置"
+    },
+    {
+      "name": "server_hint",
+      "value": "服务器地址，例如 https://ntfy.sh"
+    },
+    {
+      "name": "token_hint",
+      "value": "访问令牌（可选），如 tk_xxx 或 user:pass"
+    },
+    {
+      "name": "topics_hint",
+      "value": "主题，多个用逗号分隔，如 mytopic"
+    },
+    {
+      "name": "enable_label",
+      "value": "启用后台接收"
+    },
+    {
+      "name": "save_button",
+      "value": "保存并连接"
+    },
+    {
+      "name": "status_disabled",
+      "value": "未启用"
+    },
+    {
+      "name": "status_connecting",
+      "value": "连接中…"
+    },
+    {
+      "name": "status_connected",
+      "value": "已连接"
+    },
+    {
+      "name": "status_reconnecting",
+      "value": "重连中…"
+    },
+    {
+      "name": "status_error_auth",
+      "value": "认证失败，请检查令牌"
+    },
+    {
+      "name": "status_error_server",
+      "value": "服务器连接失败"
+    },
+    {
+      "name": "recent_title",
+      "value": "最近消息"
+    },
+    {
+      "name": "no_messages",
+      "value": "暂无消息"
+    },
+    {
+      "name": "keepalive_title",
+      "value": "NtfyLite 后台运行中"
+    }
+  ]
+}
