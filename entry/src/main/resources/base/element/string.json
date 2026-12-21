@@ -13,6 +13,154 @@
       "value": "NtfyLite"
     },
     {
+      "name": "app_title",
+      "value": "NtfyLite"
+    },
+    {
+      "name": "clear_all",
+      "value": "清空"
+    },
+    {
+      "name": "clear_confirm_title",
+      "value": "清空所有消息？"
+    },
+    {
+      "name": "clear_confirm_msg",
+      "value": "将删除全部已收到的消息，不可恢复。"
+    },
+    {
+      "name": "ok",
+      "value": "确定"
+    },
+    {
+      "name": "cancel",
+      "value": "取消"
+    },
+    {
+      "name": "delete",
+      "value": "删除"
+    },
+    {
+      "name": "settings",
+      "value": "设置"
+    },
+    {
+      "name": "msg_empty",
+      "value": "暂无消息"
+    },
+    {
+      "name": "msg_empty_hint",
+      "value": "启用服务器后，收到的 ntfy 消息会显示在这里"
+    },
+    {
+      "name": "sec_servers",
+      "value": "服务器"
+    },
+    {
+      "name": "sec_general",
+      "value": "通用"
+    },
+    {
+      "name": "sec_about",
+      "value": "关于"
+    },
+    {
+      "name": "add_server",
+      "value": "添加服务器"
+    },
+    {
+      "name": "edit_server",
+      "value": "编辑服务器"
+    },
+    {
+      "name": "srv_name",
+      "value": "名称"
+    },
+    {
+      "name": "srv_name_hint",
+      "value": "便于识别，如 我的 VPS"
+    },
+    {
+      "name": "srv_url",
+      "value": "服务器地址"
+    },
+    {
+      "name": "srv_url_hint",
+      "value": "例如 https://ntfy.sh"
+    },
+    {
+      "name": "srv_token",
+      "value": "访问令牌"
+    },
+    {
+      "name": "srv_token_hint",
+      "value": "可选，如 tk_xxx 或 user:pass"
+    },
+    {
+      "name": "srv_topics",
+      "value": "主题"
+    },
+    {
+      "name": "srv_topics_hint",
+      "value": "多个用逗号分隔，如 mytopic"
+    },
+    {
+      "name": "save",
+      "value": "保存"
+    },
+    {
+      "name": "need_url",
+      "value": "请输入服务器地址"
+    },
+    {
+      "name": "need_topics",
+      "value": "请输入主题"
+    },
+    {
+      "name": "language",
+      "value": "语言"
+    },
+    {
+      "name": "lang_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "lang_zh",
+      "value": "简体中文"
+    },
+    {
+      "name": "lang_en",
+      "value": "English"
+    },
+    {
+      "name": "theme",
+      "value": "主题"
+    },
+    {
+      "name": "theme_system",
+      "value": "跟随系统"
+    },
+    {
+      "name": "theme_light",
+      "value": "浅色"
+    },
+    {
+      "name": "theme_dark",
+      "value": "深色"
+    },
+    {
+      "name": "about_version",
+      "value": "版本"
+    },
+    {
+      "name": "delete_server_title",
+      "value": "删除服务器？"
+    },
+    {
+      "name": "delete_server_msg",
+      "value": "该服务器的配置将被删除，已收到的消息保留。"
+    },
+    {
       "name": "settings_title",
       "value": "服务器设置"
     },

@@ -3,6 +3,42 @@
     {
       "name": "start_window_background",
       "value": "#FFFFFF"
+    },
+    {
+      "name": "page_bg",
+      "value": "#F5F6F8"
+    },
+    {
+      "name": "card_bg",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "text_primary",
+      "value": "#1F2329"
+    },
+    {
+      "name": "text_secondary",
+      "value": "#666666"
+    },
+    {
+      "name": "text_tertiary",
+      "value": "#9AA0A6"
+    },
+    {
+      "name": "accent",
+      "value": "#2E6BE6"
+    },
+    {
+      "name": "accent_text",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "danger",
+      "value": "#D54941"
+    },
+    {
+      "name": "divider",
+      "value": "#E5E6EB"
     }
   ]
 }

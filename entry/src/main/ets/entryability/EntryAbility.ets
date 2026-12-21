@@ -2,10 +2,10 @@ import { UIAbility, Want, AbilityConstant } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { notificationManager } from '@kit.NotificationKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { SettingsStore, NtfySettings } from '../model/Settings';
-import { NtfyConnection } from '../service/NtfyConnection';
+import { i18n } from '@kit.LocalizationKit';
+import { SettingsStore, AppPrefs, LANG_ZH, LANG_EN } from '../model/Settings';
+import { NtfyHub } from '../service/NtfyHub';
 import { KeepAlive } from '../service/KeepAlive';
-import { PushRegister } from '../push/PushRegister';
 import { PushBackground } from '../push/PushBackground';
 
 const TAG: string = 'EntryAbility';
@@ -18,6 +18,7 @@ export default class EntryAbility extends UIAbility {
     // app is not in the foreground; this callback fires once the app starts
     // so we can decrypt and raise a local notification.
     PushBackground.register(this);
+    this.applyLanguage();
     this.ensureRunning();
   }
 
@@ -26,7 +27,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   onForeground(): void {
-    this.ensureRunning();
+    // The hub is a process-wide singleton; it is already running.
   }
 
   onBackground(): void {
@@ -34,7 +35,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   onDestroy(): void {
-    NtfyConnection.get().stop();
+    NtfyHub.get().stopAllPublic();
     KeepAlive.stop(this.context).catch(() => {
     });
   }
@@ -51,20 +52,21 @@ export default class EntryAbility extends UIAbility {
     });
   }
 
-  private ensureRunning(): void {
-    SettingsStore.load(this.context).then((s: NtfySettings) => {
-      if (!s.enabled || s.topics.length === 0 || s.server.length === 0) {
-        return;
+  // Apply the saved language preference at every launch so the app opens in
+  // the user's chosen language regardless of the system language.
+  private applyLanguage(): void {
+    SettingsStore.loadPrefs(this.context).then((p: AppPrefs) => {
+      if (p.language === LANG_ZH || p.language === LANG_EN) {
+        i18n.System.setAppPreferredLanguage(p.language === LANG_ZH ? 'zh-Hans' : 'en-Latn');
       }
-      KeepAlive.start(this.context).catch((e: Error) => {
-        hilog.warn(DOMAIN, TAG, 'KeepAlive start failed: %{public}s', e.message);
-      });
-      NtfyConnection.get().start(this.context, s).catch((e: Error) => {
-        hilog.warn(DOMAIN, TAG, 'connection start failed: %{public}s', e.message);
-      });
-      PushRegister.register(this.context);
     }).catch((e: Error) => {
-      hilog.warn(DOMAIN, TAG, 'settings load failed: %{public}s', e.message);
+      hilog.warn(DOMAIN, TAG, 'loadPrefs failed: %{public}s', e.message);
+    });
+  }
+
+  private ensureRunning(): void {
+    NtfyHub.get().init(this.context).catch((e: Error) => {
+      hilog.warn(DOMAIN, TAG, 'hub init failed: %{public}s', e.message);
     });
   }
 }

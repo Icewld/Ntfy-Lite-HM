@@ -6,11 +6,159 @@
     },
     {
       "name": "EntryAbility_desc",
-      "value": "NtfyLite main UI"
+      "value": "NtfyLite main screen"
     },
     {
       "name": "EntryAbility_label",
       "value": "NtfyLite"
+    },
+    {
+      "name": "app_title",
+      "value": "NtfyLite"
+    },
+    {
+      "name": "clear_all",
+      "value": "Clear"
+    },
+    {
+      "name": "clear_confirm_title",
+      "value": "Clear all messages?"
+    },
+    {
+      "name": "clear_confirm_msg",
+      "value": "All received messages will be deleted. This cannot be undone."
+    },
+    {
+      "name": "ok",
+      "value": "OK"
+    },
+    {
+      "name": "cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "delete",
+      "value": "Delete"
+    },
+    {
+      "name": "settings",
+      "value": "Settings"
+    },
+    {
+      "name": "msg_empty",
+      "value": "No messages yet"
+    },
+    {
+      "name": "msg_empty_hint",
+      "value": "Messages from your ntfy servers will appear here"
+    },
+    {
+      "name": "sec_servers",
+      "value": "Servers"
+    },
+    {
+      "name": "sec_general",
+      "value": "General"
+    },
+    {
+      "name": "sec_about",
+      "value": "About"
+    },
+    {
+      "name": "add_server",
+      "value": "Add server"
+    },
+    {
+      "name": "edit_server",
+      "value": "Edit server"
+    },
+    {
+      "name": "srv_name",
+      "value": "Name"
+    },
+    {
+      "name": "srv_name_hint",
+      "value": "e.g. My VPS"
+    },
+    {
+      "name": "srv_url",
+      "value": "Server URL"
+    },
+    {
+      "name": "srv_url_hint",
+      "value": "e.g. https://ntfy.sh"
+    },
+    {
+      "name": "srv_token",
+      "value": "Access token"
+    },
+    {
+      "name": "srv_token_hint",
+      "value": "Optional, e.g. tk_xxx or user:pass"
+    },
+    {
+      "name": "srv_topics",
+      "value": "Topics"
+    },
+    {
+      "name": "srv_topics_hint",
+      "value": "Comma separated, e.g. mytopic"
+    },
+    {
+      "name": "save",
+      "value": "Save"
+    },
+    {
+      "name": "need_url",
+      "value": "Server URL is required"
+    },
+    {
+      "name": "need_topics",
+      "value": "Topics are required"
+    },
+    {
+      "name": "language",
+      "value": "Language"
+    },
+    {
+      "name": "lang_system",
+      "value": "System"
+    },
+    {
+      "name": "lang_zh",
+      "value": "Chinese"
+    },
+    {
+      "name": "lang_en",
+      "value": "English"
+    },
+    {
+      "name": "theme",
+      "value": "Theme"
+    },
+    {
+      "name": "theme_system",
+      "value": "System"
+    },
+    {
+      "name": "theme_light",
+      "value": "Light"
+    },
+    {
+      "name": "theme_dark",
+      "value": "Dark"
+    },
+    {
+      "name": "about_version",
+      "value": "Version"
+    },
+    {
+      "name": "delete_server_title",
+      "value": "Delete server?"
+    },
+    {
+      "name": "delete_server_msg",
+      "value": "The server configuration will be removed. Received messages are kept."
     },
     {
       "name": "settings_title",
@@ -26,19 +174,19 @@
     },
     {
       "name": "topics_hint",
-      "value": "Topics, comma-separated, e.g. mytopic"
+      "value": "Topics, comma separated, e.g. mytopic"
     },
     {
       "name": "enable_label",
-      "value": "Enable background receiving"
+      "value": "Enable background reception"
     },
     {
       "name": "save_button",
-      "value": "Save & connect"
+      "value": "Save and connect"
     },
     {
       "name": "status_disabled",
-      "value": "Disabled"
+      "value": "Not connected"
     },
     {
       "name": "status_connecting",
@@ -54,11 +202,11 @@
     },
     {
       "name": "status_error_auth",
-      "value": "Auth failed, check token"
+      "value": "Auth failed, check the token"
     },
     {
       "name": "status_error_server",
-      "value": "Server unreachable"
+      "value": "Server connection failed"
     },
     {
       "name": "recent_title",
@@ -66,11 +214,31 @@
     },
     {
       "name": "no_messages",
-      "value": "No messages yet"
+      "value": "No messages"
     },
     {
       "name": "keepalive_title",
-      "value": "NtfyLite running in background"
+      "value": "Running in background"
+    },
+    {
+      "name": "keepalive_running",
+      "value": "Running · receiving notifications"
+    },
+    {
+      "name": "keepalive_connecting",
+      "value": "Connecting to server…"
+    },
+    {
+      "name": "keepalive_reconnecting",
+      "value": "Reconnecting…"
+    },
+    {
+      "name": "keepalive_error_auth",
+      "value": "Token auth failed, open the app to check"
+    },
+    {
+      "name": "keepalive_error_server",
+      "value": "Server unreachable, open the app to retry"
     }
   ]
 }

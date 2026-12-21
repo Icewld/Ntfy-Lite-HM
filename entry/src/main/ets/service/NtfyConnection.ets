@@ -1,15 +1,11 @@
 import { webSocket, http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { common } from '@kit.AbilityKit';
-import { NtfySettings, SettingsStore } from '../model/Settings';
 import { NtfyMessage } from '../model/NtfyMessage';
-import { Notifier } from './Notifier';
-import { KeepAlive } from './KeepAlive';
-import { PushRegister } from '../push/PushRegister';
+import { NtfyServerConfig } from '../model/Settings';
 import { ConnStatus } from '../model/ConnStatus';
-
-export { ConnStatus };
+import { Notifier } from './Notifier';
+import { PushRegister } from '../push/PushRegister';
 
 const TAG: string = 'NtfyConnection';
 const DOMAIN: number = 0x0001;
@@ -17,18 +13,21 @@ const MAX_BACKOFF_MS: number = 60000;
 const WATCHDOG_SILENCE_MS: number = 180000;
 const POLL_INTERVAL_MS: number = 60 * 1000;
 
-export class NtfyConnection {
-  private static inst: NtfyConnection | undefined = undefined;
+export type StatusCallback = (s: ConnStatus) => void;
+export type MessageCallback = (m: NtfyMessage) => void;
+export type PersistCallback = () => void;
 
-  static get(): NtfyConnection {
-    if (!NtfyConnection.inst) {
-      NtfyConnection.inst = new NtfyConnection();
-    }
-    return NtfyConnection.inst;
-  }
+// One live subscription to a single ntfy server. NtfyHub owns one instance
+// per configured server; all state (reconnect backoff, watchdog, dedup) is
+// per instance. The config object is shared with the hub, so updating
+// cfg.lastTime here and calling onPersist persists it.
+export class NtfyConnection {
+  private cfg: NtfyServerConfig;
+  private onStatusCb: StatusCallback;
+  private onMessageCb: MessageCallback;
+  private onPersistCb: PersistCallback;
 
   private ws: webSocket.WebSocket | undefined = undefined;
-  private settings: NtfySettings = { server: '', token: '', topics: '', enabled: false };
   private status: ConnStatus = ConnStatus.DISABLED;
   private running: boolean = false;
   private intentional: boolean = false;
@@ -39,18 +38,22 @@ export class NtfyConnection {
   private lastRxMs: number = 0;
   private lastTime: number = 0;
   private seen: Set<string> = new Set<string>();
-  private recent: NtfyMessage[] = [];
-  private ctx: common.Context | undefined = undefined;
 
-  onStatus: (status: ConnStatus) => void = () => {
-  };
-  onMessage: (m: NtfyMessage) => void = () => {
-  };
+  constructor(cfg: NtfyServerConfig, onStatus: StatusCallback, onMessage: MessageCallback,
+    onPersist: PersistCallback) {
+    this.cfg = cfg;
+    this.onStatusCb = onStatus;
+    this.onMessageCb = onMessage;
+    this.onPersistCb = onPersist;
+  }
 
-  async start(ctx: common.Context, s: NtfySettings): Promise<void> {
-    this.ctx = ctx;
-    this.settings = s;
-    if (!s.enabled || s.topics.length === 0 || s.server.length === 0) {
+  get serverId(): string {
+    return this.cfg.id;
+  }
+
+  async start(): Promise<void> {
+    const c: NtfyServerConfig = this.cfg;
+    if (!c.enabled || c.topics.length === 0 || c.server.length === 0) {
       this.setStatus(ConnStatus.DISABLED);
       return;
     }
@@ -60,8 +63,7 @@ export class NtfyConnection {
     this.running = true;
     this.intentional = false;
     this.backoffMs = 1000;
-    const saved: number = await SettingsStore.loadLastTime(ctx);
-    this.lastTime = saved > 0 ? saved : Math.floor(Date.now() / 1000);
+    this.lastTime = c.lastTime > 0 ? c.lastTime : Math.floor(Date.now() / 1000);
     this.clearTimers();
     this.connect();
     this.startPoll();
@@ -87,31 +89,9 @@ export class NtfyConnection {
     return this.status;
   }
 
-  getRecent(): NtfyMessage[] {
-    return this.recent;
-  }
-
   private setStatus(s: ConnStatus): void {
     this.status = s;
-    this.onStatus(s);
-    KeepAlive.updateStatus(s);
-  }
-
-  private statusRes(): Resource {
-    switch (this.status) {
-      case ConnStatus.CONNECTED:
-        return $r('app.string.status_connected');
-      case ConnStatus.CONNECTING:
-        return $r('app.string.status_connecting');
-      case ConnStatus.RECONNECTING:
-        return $r('app.string.status_reconnecting');
-      case ConnStatus.ERROR_AUTH:
-        return $r('app.string.status_error_auth');
-      case ConnStatus.ERROR_SERVER:
-        return $r('app.string.status_error_server');
-      default:
-        return $r('app.string.status_disabled');
-    }
+    this.onStatusCb(s);
   }
 
   private clearTimers(): void {
@@ -154,7 +134,7 @@ export class NtfyConnection {
   }
 
   private wsUrl(): string {
-    let base: string = this.settings.server.trim();
+    let base: string = this.cfg.server.trim();
     if (base.startsWith('http://')) {
       base = 'ws://' + base.slice(7);
     } else if (base.startsWith('https://')) {
@@ -165,7 +145,7 @@ export class NtfyConnection {
     while (base.endsWith('/')) {
       base = base.slice(0, base.length - 1);
     }
-    let url: string = base + '/' + this.settings.topics.trim() + '/ws';
+    let url: string = base + '/' + this.cfg.topics.trim() + '/ws';
     if (this.lastTime > 0) {
       url += '?since=' + this.lastTime.toString();
     }
@@ -173,7 +153,7 @@ export class NtfyConnection {
   }
 
   private httpBase(): string {
-    let base: string = this.settings.server.trim();
+    let base: string = this.cfg.server.trim();
     if (!base.startsWith('http://') && !base.startsWith('https://')) {
       base = 'https://' + base;
     }
@@ -184,7 +164,7 @@ export class NtfyConnection {
   }
 
   private authHeader(): string | undefined {
-    const t: string = this.settings.token.trim();
+    const t: string = this.cfg.token.trim();
     if (t.length === 0) {
       return undefined;
     }
@@ -197,7 +177,7 @@ export class NtfyConnection {
   }
 
   private connect(): void {
-    if (!this.running || !this.settings.enabled) {
+    if (!this.running || !this.cfg.enabled) {
       return;
     }
     this.intentional = false;
@@ -254,7 +234,7 @@ export class NtfyConnection {
   }
 
   private scheduleReconnect(): void {
-    if (!this.running || !this.settings.enabled) {
+    if (!this.running || !this.cfg.enabled) {
       return;
     }
     if (this.reconnectTimer >= 0) {
@@ -275,15 +255,15 @@ export class NtfyConnection {
     }
     this.pollTimer = setInterval(() => {
       this.poll();
-      PushRegister.heartbeat(this.settings.server);
+      PushRegister.heartbeat(this.cfg.server);
     }, POLL_INTERVAL_MS);
   }
 
   private poll(): void {
-    if (!this.running || !this.settings.enabled) {
+    if (!this.running || !this.cfg.enabled) {
       return;
     }
-    const url: string = this.httpBase() + '/' + this.settings.topics.trim() +
+    const url: string = this.httpBase() + '/' + this.cfg.topics.trim() +
       '/json?poll=1&since=' + this.lastTime.toString();
     const header: Record<string, string> = {};
     const auth: string | undefined = this.authHeader();
@@ -300,7 +280,7 @@ export class NtfyConnection {
       hilog.info(DOMAIN, TAG, 'poll code=%{public}d', resp.responseCode);
       if (resp.responseCode === 200) {
         const lines: string[] = (resp.result as string).split('\n');
-        for (let i: number = 0; i < lines.length; i++) {
+        for (let i = 0; i < lines.length; i++) {
           const line: string = lines[i].trim();
           if (line.length === 0) {
             continue;
@@ -318,7 +298,7 @@ export class NtfyConnection {
         }
       }
     }).catch((e: Error) => {
-      hilog.warn(DOMAIN, TAG, 'poll failed: %{public}s', e.message);
+      hilog.warn(DOMAIN, TAG, 'poll failed: %{public}s', (e as Error).message);
     });
   }
 
@@ -338,6 +318,15 @@ export class NtfyConnection {
     }
   }
 
+  // Advance the since cursor to now. Called when the user clears history so a
+  // reconnect does not replay old messages into the emptied list (observed on
+  // device: cleared messages reappeared after app restart).
+  bumpSinceNow(): void {
+    this.lastTime = Math.floor(Date.now() / 1000);
+    this.cfg.lastTime = this.lastTime;
+    this.onPersistCb();
+  }
+
   private handleMessage(obj: Record<string, Object>): void {
     const m: NtfyMessage = NtfyMessage.fromJson(obj);
     if (m.id.length === 0) {
@@ -351,18 +340,13 @@ export class NtfyConnection {
       const arr: string[] = Array.from(this.seen);
       this.seen = new Set<string>(arr.slice(arr.length - 250));
     }
+    m.server = this.cfg.name.length > 0 ? this.cfg.name : this.cfg.server;
     if (m.time > this.lastTime) {
       this.lastTime = m.time;
-      if (this.ctx) {
-        SettingsStore.saveLastTime(this.ctx, m.time).catch(() => {
-        });
-      }
+      this.cfg.lastTime = m.time;
+      this.onPersistCb();
     }
-    this.recent.unshift(m);
-    if (this.recent.length > 50) {
-      this.recent = this.recent.slice(0, 50);
-    }
-    this.onMessage(m);
+    this.onMessageCb(m);
     Notifier.notify(m);
   }
 }

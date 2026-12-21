@@ -1,39 +1,60 @@
-import { SettingsStore, NtfySettings } from '../model/Settings';
-import { NtfyConnection, ConnStatus } from '../service/NtfyConnection';
-import { KeepAlive } from '../service/KeepAlive';
+import { router } from '@kit.ArkUI';
+import { ConfigurationConstant } from '@kit.AbilityKit';
 import { NtfyMessage } from '../model/NtfyMessage';
+import { MessageStore } from '../model/MessageStore';
+import { NtfyHub } from '../service/NtfyHub';
+import { ConnStatus } from '../model/ConnStatus';
+import { SettingsStore, AppPrefs, THEME_LIGHT, THEME_DARK } from '../model/Settings';
 
+function fmtTime(t: number): string {
+  if (t <= 0) {
+    return '';
+  }
+  const d: Date = new Date(t * 1000);
+  const p = (n: number): string => (n < 10 ? '0' + n : '' + n);
+  return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+// Main screen: the received-message history (persisted), with per-message
+// delete and clear-all. Server configuration lives on the settings page.
 @Entry
 @Component
 struct Index {
-  @State server: string = '';
-  @State token: string = '';
-  @State topics: string = '';
-  @State enabledOn: boolean = false;
+  @State messages: NtfyMessage[] = [];
   @State statusRes: Resource = $r('app.string.status_disabled');
-  @State recent: NtfyMessage[] = [];
 
-  aboutToAppear(): void {
+  onPageShow(): void {
+    this.messages = MessageStore.all().slice();
+    MessageStore.onListChange = () => {
+      this.messages = MessageStore.all().slice();
+    };
+    const hub: NtfyHub = NtfyHub.get();
+    hub.onAggregate = (s: ConnStatus) => {
+      this.statusRes = Index.statusResFor(s);
+    };
+    this.statusRes = Index.statusResFor(hub.aggregate());
+    this.applyTheme();
+  }
+
+  private applyTheme(): void {
     const ctx = this.getUIContext().getHostContext();
     if (!ctx) {
       return;
     }
-    SettingsStore.load(ctx).then((s: NtfySettings) => {
-      this.server = s.server;
-      this.token = s.token;
-      this.topics = s.topics;
-      this.enabledOn = s.enabled;
+    SettingsStore.loadPrefs(ctx).then((p: AppPrefs) => {
+      ctx.getApplicationContext().setColorMode(Index.colorModeFor(p.theme));
     }).catch(() => {
     });
-    const conn: NtfyConnection = NtfyConnection.get();
-    conn.onStatus = (st: ConnStatus) => {
-      this.statusRes = Index.statusResFor(st);
-    };
-    conn.onMessage = (m: NtfyMessage) => {
-      this.recent = [m].concat(this.recent).slice(0, 50);
-    };
-    this.statusRes = Index.statusResFor(conn.getStatus());
-    this.recent = conn.getRecent();
+  }
+
+  private static colorModeFor(theme: string): ConfigurationConstant.ColorMode {
+    if (theme === THEME_LIGHT) {
+      return ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT;
+    }
+    if (theme === THEME_DARK) {
+      return ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    }
+    return ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
   }
 
   private static statusResFor(st: ConnStatus): Resource {
@@ -53,25 +74,20 @@ struct Index {
     }
   }
 
-  private save(): void {
-    const ctx = this.getUIContext().getHostContext();
-    if (!ctx) {
-      return;
-    }
-    const s: NtfySettings = {
-      server: this.server.trim(),
-      token: this.token.trim(),
-      topics: this.topics.trim(),
-      enabled: this.enabledOn
-    };
-    SettingsStore.save(ctx, s).then(() => {
-      const conn: NtfyConnection = NtfyConnection.get();
-      conn.stop();
-      if (s.enabled && s.server.length > 0 && s.topics.length > 0) {
-        KeepAlive.start(ctx).catch(() => {
-        });
-        conn.start(ctx, s).catch(() => {
-        });
+  private clearAll(): void {
+    this.getUIContext().getPromptAction().showDialog({
+      title: $r('app.string.clear_confirm_title'),
+      message: $r('app.string.clear_confirm_msg'),
+      buttons: [
+        { text: $r('app.string.cancel'), color: $r('app.color.text_secondary') },
+        { text: $r('app.string.ok'), color: $r('app.color.accent') }
+      ]
+    }).then((res) => {
+      if (res.index === 1) {
+        // Advance the since cursors first, otherwise a reconnect replays the
+        // just-cleared messages back into the list.
+        NtfyHub.get().bumpSinceAll();
+        MessageStore.clear();
       }
     }).catch(() => {
     });
@@ -79,83 +95,108 @@ struct Index {
 
   build() {
     Column() {
-      Text($r('app.string.settings_title'))
-        .fontSize(22)
-        .fontWeight(FontWeight.Bold)
-        .margin({ top: 24, bottom: 16 })
-      TextInput({ text: this.server, placeholder: $r('app.string.server_hint') })
-        .onChange((v: string) => {
-          this.server = v;
-        })
-        .margin({ bottom: 8 })
-      TextInput({ text: this.token, placeholder: $r('app.string.token_hint') })
-        .onChange((v: string) => {
-          this.token = v;
-        })
-        .margin({ bottom: 8 })
-      TextInput({ text: this.topics, placeholder: $r('app.string.topics_hint') })
-        .onChange((v: string) => {
-          this.topics = v;
-        })
-        .margin({ bottom: 8 })
       Row() {
-        Text($r('app.string.enable_label'))
-          .fontSize(16)
+        Text($r('app.string.app_title'))
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
         Blank()
-        Toggle({ type: ToggleType.Switch, isOn: this.enabledOn })
-          .onChange((isOn: boolean) => {
-            this.enabledOn = isOn;
+        Text($r('app.string.clear_all'))
+          .fontSize(14)
+          .fontColor($r('app.color.accent'))
+          .onClick(() => {
+            this.clearAll();
+          })
+        Text($r('app.string.settings'))
+          .fontSize(14)
+          .fontColor($r('app.color.accent'))
+          .margin({ left: 16 })
+          .onClick(() => {
+            router.pushUrl({ url: 'pages/SettingsPage' }).catch(() => {
+            });
           })
       }
       .width('100%')
-      .margin({ bottom: 12 })
-      Button($r('app.string.save_button'))
+      .padding({ top: 16, bottom: 12 })
+
+      if (this.messages.length === 0) {
+        Column() {
+          Text($r('app.string.msg_empty'))
+            .fontSize(16)
+            .fontColor($r('app.color.text_secondary'))
+          Text($r('app.string.msg_empty_hint'))
+            .fontSize(13)
+            .fontColor($r('app.color.text_tertiary'))
+            .margin({ top: 6 })
+        }
         .width('100%')
-        .onClick(() => {
-          this.save();
-        })
-      Text(this.statusRes)
-        .fontSize(14)
-        .fontColor('#666666')
-        .margin({ top: 12 })
-      Text($r('app.string.recent_title'))
-        .fontSize(18)
-        .fontWeight(FontWeight.Bold)
-        .margin({ top: 20, bottom: 8 })
-        .alignSelf(ItemAlign.Start)
-      if (this.recent.length === 0) {
-        Text($r('app.string.no_messages'))
-          .fontSize(14)
-          .fontColor('#999999')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
       } else {
         List({ space: 8 }) {
-          ForEach(this.recent, (m: NtfyMessage) => {
+          ForEach(this.messages, (m: NtfyMessage) => {
             ListItem() {
               Column() {
-                Text(m.title.length > 0 ? m.title : m.topic)
-                  .fontSize(15)
-                  .fontWeight(FontWeight.Medium)
-                  .alignSelf(ItemAlign.Start)
-                Text(m.message)
-                  .fontSize(13)
-                  .fontColor('#555555')
-                  .alignSelf(ItemAlign.Start)
+                Row() {
+                  Text(m.title.length > 0 ? m.title : m.topic)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.text_primary'))
+                    .layoutWeight(1)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  Text(m.server)
+                    .fontSize(11)
+                    .fontColor($r('app.color.text_tertiary'))
+                    .margin({ left: 8 })
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                .width('100%')
+                if (m.message.length > 0) {
+                  Text(m.message)
+                    .fontSize(13)
+                    .fontColor($r('app.color.text_secondary'))
+                    .margin({ top: 4 })
+                    .maxLines(6)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                Row() {
+                  Text(fmtTime(m.time))
+                    .fontSize(11)
+                    .fontColor($r('app.color.text_tertiary'))
+                  Blank()
+                  Text($r('app.string.delete'))
+                    .fontSize(12)
+                    .fontColor($r('app.color.danger'))
+                    .onClick(() => {
+                      MessageStore.remove(m);
+                    })
+                }
+                .width('100%')
+                .margin({ top: 8 })
               }
               .width('100%')
-              .padding(10)
-              .borderRadius(8)
-              .backgroundColor('#F5F5F5')
+              .padding(12)
+              .borderRadius(12)
+              .backgroundColor($r('app.color.card_bg'))
               .alignItems(HorizontalAlign.Start)
             }
-          }, (m: NtfyMessage) => m.id)
+          }, (m: NtfyMessage) => m.server + '|' + m.id)
         }
         .width('100%')
         .layoutWeight(1)
       }
+
+      Text(this.statusRes)
+        .fontSize(12)
+        .fontColor($r('app.color.text_tertiary'))
+        .margin({ top: 8, bottom: 12 })
     }
     .width('100%')
     .height('100%')
     .padding({ left: 16, right: 16 })
+    .backgroundColor($r('app.color.page_bg'))
     .alignItems(HorizontalAlign.Start)
   }
 }

@@ -2,7 +2,7 @@ import { pushService } from '@kit.PushKit';
 import { http } from '@kit.NetworkKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { common } from '@kit.AbilityKit';
-import { SettingsStore, NtfySettings } from '../model/Settings';
+import { NtfyServerConfig } from '../model/Settings';
 
 const TAG: string = 'PushRegister';
 const DOMAIN: number = 0x0001;
@@ -16,17 +16,28 @@ interface RegisterBody {
 // app-alive heartbeat fresh so the sidecar knows when to skip the Huawei
 // push (a live app already gets the message over the ntfy WebSocket).
 export class PushRegister {
-  static async register(context: common.Context): Promise<void> {
+  // Registers the Push Kit token with every enabled server's sidecar
+  // (deduplicated by host), so a doorbell push arrives no matter which
+  // ntfy server the message came from.
+  static async registerAll(servers: NtfyServerConfig[]): Promise<void> {
     try {
-      const s: NtfySettings = await SettingsStore.load(context);
-      if (!s.enabled || s.topics.length === 0 || s.server.length === 0) {
-        return;
-      }
       const token: string = await pushService.getToken();
       const body: RegisterBody = { token: token };
-      const code: number = await postJson(sidecarBase(s.server) + '/register',
-        JSON.stringify(body));
-      hilog.info(DOMAIN, TAG, 'register http=%{public}d tokenLen=%{public}d', code, token.length);
+      const done: Set<string> = new Set<string>();
+      for (let i = 0; i < servers.length; i++) {
+        const c: NtfyServerConfig = servers[i];
+        if (!c.enabled || c.server.length === 0) {
+          continue;
+        }
+        const base: string = sidecarBase(c.server);
+        if (done.has(base)) {
+          continue;
+        }
+        done.add(base);
+        const code: number = await postJson(base + '/register', JSON.stringify(body));
+        hilog.info(DOMAIN, TAG, 'register %{public}s http=%{public}d tokenLen=%{public}d',
+          base, code, token.length);
+      }
     } catch (e) {
       hilog.warn(DOMAIN, TAG, 'register failed: %{public}s', (e as Error).message);
     }
