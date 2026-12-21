@@ -1,0 +1,9 @@
+{
+  "topic": "dsh-p-REPLACE",
+  "ntfyBase": "http://127.0.0.1:2585",
+  "listenPort": 8190,
+  "projectId": "REPLACE_WITH_AGC_PROJECT_ID",
+  "saPath": "/opt/ntfy-push-sidecar/sa.json",
+  "keyHex": "REPLACE_WITH_64_HEX_CHARS",
+  "placeholderBody": "新消息"
+}

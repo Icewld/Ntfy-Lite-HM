@@ -18,8 +18,13 @@ signing/*.p12
 
 # 签名材料（证书/Profile/设备ID）属隐私，不进仓库，保留在本机 signing/
 signing/*.cer
+
+# 推送共享密钥（与 VPS sidecar 约定）：不进仓库
+entry/src/main/ets/push/PushSecret.ets
 signing/*.p7b
 signing/*.csr
 signing/device-ids.txt
 signing/unsigned-profile.json
 signing/oh/
+# Python 缓存
+__pycache__/

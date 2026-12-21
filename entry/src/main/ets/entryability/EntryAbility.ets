@@ -5,6 +5,8 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { SettingsStore, NtfySettings } from '../model/Settings';
 import { NtfyConnection } from '../service/NtfyConnection';
 import { KeepAlive } from '../service/KeepAlive';
+import { PushRegister } from '../push/PushRegister';
+import { PushBackground } from '../push/PushBackground';
 
 const TAG: string = 'EntryAbility';
 const DOMAIN: number = 0x0001;
@@ -12,6 +14,10 @@ const DOMAIN: number = 0x0001;
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.ensureNotificationPermission();
+    // Background (push-type 6) messages are cached on the device while the
+    // app is not in the foreground; this callback fires once the app starts
+    // so we can decrypt and raise a local notification.
+    PushBackground.register(this);
     this.ensureRunning();
   }
 
@@ -56,6 +62,7 @@ export default class EntryAbility extends UIAbility {
       NtfyConnection.get().start(this.context, s).catch((e: Error) => {
         hilog.warn(DOMAIN, TAG, 'connection start failed: %{public}s', e.message);
       });
+      PushRegister.register(this.context);
     }).catch((e: Error) => {
       hilog.warn(DOMAIN, TAG, 'settings load failed: %{public}s', e.message);
     });

@@ -6,6 +6,7 @@ import { NtfySettings, SettingsStore } from '../model/Settings';
 import { NtfyMessage } from '../model/NtfyMessage';
 import { Notifier } from './Notifier';
 import { KeepAlive } from './KeepAlive';
+import { PushRegister } from '../push/PushRegister';
 
 export enum ConnStatus {
   DISABLED = 0,
@@ -20,7 +21,7 @@ const TAG: string = 'NtfyConnection';
 const DOMAIN: number = 0x0001;
 const MAX_BACKOFF_MS: number = 60000;
 const WATCHDOG_SILENCE_MS: number = 180000;
-const POLL_INTERVAL_MS: number = 5 * 60 * 1000;
+const POLL_INTERVAL_MS: number = 60 * 1000;
 
 export class NtfyConnection {
   private static inst: NtfyConnection | undefined = undefined;
@@ -280,6 +281,7 @@ export class NtfyConnection {
     }
     this.pollTimer = setInterval(() => {
       this.poll();
+      PushRegister.heartbeat(this.settings.server);
     }, POLL_INTERVAL_MS);
   }
 
@@ -301,6 +303,7 @@ export class NtfyConnection {
       readTimeout: 15000
     };
     http.createHttp().request(url, reqOpts).then((resp: http.HttpResponse) => {
+      hilog.info(DOMAIN, TAG, 'poll code=%{public}d', resp.responseCode);
       if (resp.responseCode === 200) {
         const lines: string[] = (resp.result as string).split('\n');
         for (let i: number = 0; i < lines.length; i++) {

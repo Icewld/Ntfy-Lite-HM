@@ -32,6 +32,28 @@
             "actions": [
               "action.system.home"
             ]
+          },
+          {
+            // Push Kit background (push-type 6) messages are routed to the
+            // ability declaring this action; exactly one ability may have it.
+            "actions": [
+              "action.ohos.push.listener"
+            ]
+          }
+        ]
+      }
+    ],
+    "extensionAbilities": [
+      {
+        "name": "NtfyPushExt",
+        "srcEntry": "./ets/push/NtfyPushExt.ets",
+        "type": "remoteNotification",
+        "exported": false,
+        "skills": [
+          {
+            "actions": [
+              "action.hms.push.extension.remotenotification"
+            ]
           }
         ]
       }
@@ -42,6 +64,12 @@
       },
       {
         "name": "ohos.permission.KEEP_BACKGROUND_RUNNING"
+      },
+      {
+        "name": "ohos.permission.RUNNING_LOCK"
+      },
+      {
+        "name": "ohos.permission.BACKGROUND_MANAGER_POWER_SAVE_MODE"
       }
     ]
   }
