@@ -5,5 +5,10 @@
   "projectId": "REPLACE_WITH_AGC_PROJECT_ID",
   "saPath": "/opt/ntfy-push-sidecar/sa.json",
   "keyHex": "REPLACE_WITH_64_HEX_CHARS",
-  "placeholderBody": "新消息"
+  "placeholderBody": "新消息",
+  "pushType": "dual",
+  "pushCategory": "IM",
+  "testMessage": false,
+  "bellTitle": "NtfyLite",
+  "bellBody": "ntfy 有新通知"
 }
