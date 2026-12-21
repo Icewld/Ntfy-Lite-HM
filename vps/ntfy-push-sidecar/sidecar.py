@@ -4,8 +4,19 @@
 Subscribes to an ntfy topic over SSE. When the app's heartbeat is stale
 (app frozen or killed by the OS), encrypts the message with AES-256-CBC
 (key shared with the app; Huawei only sees ciphertext + token + timestamps)
-and delivers it as a Huawei Push "notification extension message"
-(push-type 2), so the on-device NtfyPushExt decrypts and renders it.
+and delivers it as Huawei Push. pushType selects the route:
+
+  0 = notification message (system renders notification.* verbatim;
+      plaintext visible to the cloud and the OS)
+  2 = notification-extension message (needs the merchant benefit)
+  6 = background message (encrypted; the app only sees it when the
+      system wakes it -- delayed or deferred until app start)
+  dual = a type-0 "doorbell" with generic text (bellTitle/bellBody),
+      immediate even when the app is frozen/killed. The full message list
+      is fetched by the app over WS/poll when it wakes, so no type-6
+      payload is sent. (Historically dual also carried a type-6 encrypted
+      message, dropped 2026-12-21.)
+
 When the app heartbeat is fresh, the app already receives the message over
 its ntfy WebSocket connection, so the push is skipped (dedup).
 
@@ -101,6 +112,27 @@ def encrypt(text: str) -> str:
     return base64.b64encode(iv + ct).decode()
 
 
+def _push(ptype: str, payload: dict):
+    """POST one message to the v3 scenario API; ptype goes in the header."""
+    project_id = CFG.get("projectId") or CFG.get("appId") or ""
+    req = urllib.request.Request(
+        PUSH_URL.format(project_id), data=json.dumps(payload).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + huawei_token(),
+            "push-type": ptype,
+        })
+    global last_push
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            resp = r.read().decode()
+        last_push = time.time()
+        log("push[%s] sent:" % ptype, resp[:200])
+    except Exception as e:
+        detail = e.read().decode() if hasattr(e, "read") else str(e)
+        log("push[%s] failed:" % ptype, detail[:300])
+
+
 def send_push(title: str, body: str):
     global last_push
     if not push_token:
@@ -111,57 +143,50 @@ def send_push(title: str, body: str):
         log("push skipped: projectId/service account not configured yet")
         return
     ct = encrypt(json.dumps({"title": title, "body": body}, ensure_ascii=False))
-    # v3: custom ciphertext rides in payload.extraData. push-type is
-    # config-driven for probing: 2 = notification-extension message
-    # (needs the extension benefit), 0 = notification message, 6 =
-    # background/silent message. notification.* is only sent for 0/2 and
-    # is the fallback shown if the extension returns nothing in 10s.
     ptype = str(CFG.get("pushType", "2"))
+    testmsg = bool(CFG.get("testMessage", True))
+    ttl = int(CFG.get("pushTtl", 86400))
+
+    def make_payload(inner: dict) -> dict:
+        return {"payload": inner, "target": {"token": [push_token]}}
+
+    if ptype == "dual":
+        # Doorbell: type-0 notification with fixed generic text -- the
+        # system renders it even when the app is frozen/killed. The full
+        # message list is fetched by the app when it wakes (WS + poll),
+        # so no type-6 payload is needed anymore.
+        bell = {
+            "title": CFG.get("bellTitle", "NtfyLite"),
+            "body": CFG.get("bellBody", "ntfy 有新通知"),
+            "clickAction": {"actionType": 0},
+        }
+        cat = CFG.get("pushCategory")
+        if cat:
+            bell["category"] = cat
+        p0 = make_payload({"notification": bell})
+        p0["pushOptions"] = {"testMessage": testmsg, "ttl": ttl}
+        _push("0", p0)
+        return
+
+    # single-type probing routes (0 / 2 / 6)
     inner = {"extraData": ct}
     if ptype in ("0", "2"):
-        if ptype == "0":
-            # No extension process for type 0: the system renders
-            # notification.* verbatim, so carry the plaintext there.
-            # (Switching pushType to 2 later restores the encrypted
-            # path: extraData + placeholder fallback.)
-            notif = {
-                "title": title or "NtfyLite",
-                "body": body or CFG.get("placeholderBody", "新消息"),
-                "clickAction": {"actionType": 0},
-            }
-        else:
-            notif = {
-                "title": "NtfyLite",
-                "body": CFG.get("placeholderBody", "新消息"),
-                "clickAction": {"actionType": 0},
-            }
+        notif = {
+            "title": (title or "NtfyLite") if ptype == "0" else "NtfyLite",
+            "body": (body or CFG.get("placeholderBody", "新消息")) if ptype == "0"
+            else CFG.get("placeholderBody", "新消息"),
+            "clickAction": {"actionType": 0},
+        }
         cat = CFG.get("pushCategory")
         if cat:
             notif["category"] = cat
         inner["notification"] = notif
-    payload = {
-        "payload": inner,
-        "target": {"token": [push_token]},
-        "pushOptions": {
-            "testMessage": bool(CFG.get("testMessage", True)),
-            "ttl": int(CFG.get("pushTtl", 86400)),
-        },
-    }
-    req = urllib.request.Request(
-        PUSH_URL.format(project_id), data=json.dumps(payload).encode(),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + huawei_token(),
-            "push-type": ptype,
-        })
-    try:
-        with urllib.request.urlopen(req, timeout=10) as r:
-            resp = r.read().decode()
-        last_push = time.time()
-        log("push sent:", resp[:200])
-    except Exception as e:
-        detail = e.read().decode() if hasattr(e, "read") else str(e)
-        log("push failed:", detail[:300])
+    opts = {"testMessage": testmsg, "ttl": ttl}
+    if ptype == "6":
+        opts["backgroundMode"] = int(CFG.get("backgroundMode", 1))
+    payload = make_payload(inner)
+    payload["pushOptions"] = opts
+    _push(ptype, payload)
 
 
 def handle_message(msg: dict):
