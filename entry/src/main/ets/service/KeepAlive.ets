@@ -4,6 +4,7 @@ import notification from '@ohos.notification';
 import { wantAgent, common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import runningLock from '@ohos.runningLock';
+import { ConnStatus } from '../model/ConnStatus';
 
 const TAG: string = 'KeepAlive';
 const DOMAIN: number = 0x0001;
@@ -17,7 +18,7 @@ export class KeepAlive {
   private static ctx: common.Context | undefined = undefined;
   private static lock: runningLock.RunningLock | undefined = undefined;
   private static tick: number = 0;
-  private static statusRes: Resource = $r('app.string.keepalive_title');
+  private static status: ConnStatus = ConnStatus.DISABLED;
 
   static async start(ctx: common.Context): Promise<void> {
     if (KeepAlive.running) {
@@ -61,8 +62,29 @@ export class KeepAlive {
     }
   }
 
-  static updateStatus(res: Resource): void {
-    KeepAlive.statusRes = res;
+  // The persistent notification never shows the raw UI status words
+  // ("未启用" / "已连接"): while the continuous task runs the app IS
+  // enabled, and "已连接" alone doesn't say what is connected. Map each
+  // connection state to a user-facing sentence instead.
+  private static textFor(st: ConnStatus): Resource {
+    switch (st) {
+      case ConnStatus.CONNECTED:
+        return $r('app.string.keepalive_running');
+      case ConnStatus.CONNECTING:
+        return $r('app.string.keepalive_connecting');
+      case ConnStatus.RECONNECTING:
+        return $r('app.string.keepalive_reconnecting');
+      case ConnStatus.ERROR_AUTH:
+        return $r('app.string.keepalive_error_auth');
+      case ConnStatus.ERROR_SERVER:
+        return $r('app.string.keepalive_error_server');
+      default:
+        return $r('app.string.keepalive_title');
+    }
+  }
+
+  static updateStatus(st: ConnStatus): void {
+    KeepAlive.status = st;
     if (KeepAlive.running) {
       KeepAlive.publish();
     }
@@ -74,7 +96,7 @@ export class KeepAlive {
     }
     let text: string = 'NtfyLite';
     try {
-      text = KeepAlive.ctx.resourceManager.getStringSync(KeepAlive.statusRes);
+      text = KeepAlive.ctx.resourceManager.getStringSync(KeepAlive.textFor(KeepAlive.status));
     } catch (e) {
       hilog.warn(DOMAIN, TAG, 'getStringSync failed: %{public}s', (e as Error).message);
     }

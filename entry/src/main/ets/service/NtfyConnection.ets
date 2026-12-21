@@ -7,15 +7,9 @@ import { NtfyMessage } from '../model/NtfyMessage';
 import { Notifier } from './Notifier';
 import { KeepAlive } from './KeepAlive';
 import { PushRegister } from '../push/PushRegister';
+import { ConnStatus } from '../model/ConnStatus';
 
-export enum ConnStatus {
-  DISABLED = 0,
-  CONNECTING = 1,
-  CONNECTED = 2,
-  RECONNECTING = 3,
-  ERROR_AUTH = 4,
-  ERROR_SERVER = 5
-}
+export { ConnStatus };
 
 const TAG: string = 'NtfyConnection';
 const DOMAIN: number = 0x0001;
@@ -100,7 +94,7 @@ export class NtfyConnection {
   private setStatus(s: ConnStatus): void {
     this.status = s;
     this.onStatus(s);
-    KeepAlive.updateStatus(this.statusRes());
+    KeepAlive.updateStatus(s);
   }
 
   private statusRes(): Resource {
