@@ -28,3 +28,4 @@ signing/unsigned-profile.json
 signing/oh/
 # Python 缓存
 __pycache__/
+secrets/
