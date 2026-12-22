@@ -200,7 +200,6 @@ def send_push(title: str, body: str):
     if not project_id or not os.path.exists(CFG["saPath"]):
         log("push skipped: projectId/service account not configured yet")
         return
-    ct = encrypt(json.dumps({"title": title, "body": body}, ensure_ascii=False))
     ptype = str(CFG.get("pushType", "2"))
     testmsg = bool(CFG.get("testMessage", True))
     ttl = int(CFG.get("pushTtl", 86400))
@@ -228,6 +227,7 @@ def send_push(title: str, body: str):
         return
 
     # single-type probing routes (0 / 2 / 6)
+    ct = encrypt(json.dumps({"title": title, "body": body}, ensure_ascii=False))
     inner = {"extraData": ct}
     if ptype in ("0", "2"):
         notif = {

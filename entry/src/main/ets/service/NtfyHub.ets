@@ -52,7 +52,6 @@ export class NtfyHub {
       return ConnStatus.DISABLED;
     }
     let sawConnecting: boolean = false;
-    let sawReconnecting: boolean = false;
     let sawAuth: boolean = false;
     let sawServer: boolean = false;
     for (let i = 0; i < list.length; i++) {
@@ -62,8 +61,6 @@ export class NtfyHub {
       }
       if (st === ConnStatus.CONNECTING) {
         sawConnecting = true;
-      } else if (st === ConnStatus.RECONNECTING) {
-        sawReconnecting = true;
       } else if (st === ConnStatus.ERROR_AUTH) {
         sawAuth = true;
       } else if (st === ConnStatus.ERROR_SERVER) {
@@ -72,9 +69,6 @@ export class NtfyHub {
     }
     if (sawConnecting) {
       return ConnStatus.CONNECTING;
-    }
-    if (sawReconnecting) {
-      return ConnStatus.RECONNECTING;
     }
     if (sawAuth) {
       return ConnStatus.ERROR_AUTH;

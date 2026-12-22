@@ -63,8 +63,6 @@ struct Index {
         return $r('app.string.status_connected');
       case ConnStatus.CONNECTING:
         return $r('app.string.status_connecting');
-      case ConnStatus.RECONNECTING:
-        return $r('app.string.status_reconnecting');
       case ConnStatus.ERROR_AUTH:
         return $r('app.string.status_error_auth');
       case ConnStatus.ERROR_SERVER:

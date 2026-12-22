@@ -161,30 +161,6 @@
       "value": "The server configuration will be removed. Received messages are kept."
     },
     {
-      "name": "settings_title",
-      "value": "Server settings"
-    },
-    {
-      "name": "server_hint",
-      "value": "Server URL, e.g. https://ntfy.sh"
-    },
-    {
-      "name": "token_hint",
-      "value": "Access token (optional), e.g. tk_xxx or user:pass"
-    },
-    {
-      "name": "topics_hint",
-      "value": "Topics, comma separated, e.g. mytopic"
-    },
-    {
-      "name": "enable_label",
-      "value": "Enable background reception"
-    },
-    {
-      "name": "save_button",
-      "value": "Save and connect"
-    },
-    {
       "name": "status_disabled",
       "value": "Not connected"
     },
@@ -197,24 +173,12 @@
       "value": "Connected"
     },
     {
-      "name": "status_reconnecting",
-      "value": "Reconnecting…"
-    },
-    {
       "name": "status_error_auth",
       "value": "Auth failed, check the token"
     },
     {
       "name": "status_error_server",
       "value": "Server connection failed"
-    },
-    {
-      "name": "recent_title",
-      "value": "Recent messages"
-    },
-    {
-      "name": "no_messages",
-      "value": "No messages"
     }
   ]
 }
