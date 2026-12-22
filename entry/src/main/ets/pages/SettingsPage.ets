@@ -462,6 +462,10 @@ struct SettingsPage {
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
+        // Scroll centers its child when the child is shorter than the
+        // viewport; without a min height the whole settings content floats
+        // in the middle of the screen (big empty block above 服务器).
+        .constraintSize({ minHeight: '100%' })
       }
       .width('100%')
       .layoutWeight(1)
