@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-22
+
+### Changed
+
+- Dropped the ntfy WebSocket long connection and the dataTransfer continuous
+  task (and with it the system "running data transfer task" notification);
+  real-time delivery is now the Huawei doorbell push to every registered
+  device, and content notifications arrive via HTTP catch-up on launch, on
+  foreground resume and on doorbell tap
+- The sidecar now keeps a list of push tokens and pushes the doorbell to each
+  registered device instead of a single last-registered token with a global
+  heartbeat skip; stale tokens are cleaned up (invalid-token failures and a
+  30-day TTL)
+
+### Removed
+
+- `KeepAlive` continuous task / BACKGROUND running lock and the app-side
+  heartbeat POST (the sidecar's `/heartbeat` endpoint stays as a no-op for
+  older clients)
+
 ## [1.1.1] - 2026-12-22
 
 ### Changed

@@ -5,7 +5,6 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { i18n } from '@kit.LocalizationKit';
 import { SettingsStore, AppPrefs, LANG_ZH, LANG_EN } from '../model/Settings';
 import { NtfyHub } from '../service/NtfyHub';
-import { KeepAlive } from '../service/KeepAlive';
 import { PushBackground } from '../push/PushBackground';
 
 const TAG: string = 'EntryAbility';
@@ -27,7 +26,10 @@ export default class EntryAbility extends UIAbility {
   }
 
   onForeground(): void {
-    // The hub is a process-wide singleton; it is already running.
+    // Cold start and doorbell-tap launches both land here right after
+    // onCreate; a second poll is harmless (id dedup). Warm resume refreshes
+    // the list without waiting for the 60s poll timer.
+    NtfyHub.get().pollAll();
   }
 
   onBackground(): void {
@@ -36,8 +38,6 @@ export default class EntryAbility extends UIAbility {
 
   onDestroy(): void {
     NtfyHub.get().stopAllPublic();
-    KeepAlive.stop(this.context).catch(() => {
-    });
   }
 
   private ensureNotificationPermission(): void {

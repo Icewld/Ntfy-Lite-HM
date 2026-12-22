@@ -1,6 +1,5 @@
-// Connection status shared by NtfyConnection, KeepAlive and the UI.
-// Kept in its own module so KeepAlive can map statuses to notification
-// texts without importing NtfyConnection (which imports KeepAlive).
+// Connection status shared by NtfyConnection and the UI.
+// Kept in its own module so status mapping does not create import cycles.
 export enum ConnStatus {
   DISABLED = 0,
   CONNECTING = 1,

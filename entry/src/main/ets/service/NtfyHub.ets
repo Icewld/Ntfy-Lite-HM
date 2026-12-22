@@ -5,7 +5,6 @@ import { MessageStore } from '../model/MessageStore';
 import { NtfyMessage } from '../model/NtfyMessage';
 import { ConnStatus } from '../model/ConnStatus';
 import { NtfyConnection } from './NtfyConnection';
-import { KeepAlive } from './KeepAlive';
 import { PushRegister } from '../push/PushRegister';
 
 const TAG: string = 'NtfyHub';
@@ -134,17 +133,6 @@ export class NtfyHub {
         hilog.warn(DOMAIN, TAG, 'conn start failed: %{public}s', e.message);
       });
     }
-    const anyEnabled: boolean = this.servers.some((c: NtfyServerConfig): boolean => {
-      return c.enabled && c.server.length > 0 && c.topics.length > 0;
-    });
-    if (anyEnabled && this.ctx) {
-      KeepAlive.start(this.ctx).catch((e: Error) => {
-        hilog.warn(DOMAIN, TAG, 'KeepAlive start failed: %{public}s', e.message);
-      });
-    } else if (this.ctx) {
-      KeepAlive.stop(this.ctx).catch(() => {
-      });
-    }
     this.refresh();
   }
 
@@ -164,6 +152,14 @@ export class NtfyHub {
   bumpSinceAll(): void {
     this.conns.forEach((conn: NtfyConnection) => {
       conn.bumpSinceNow();
+    });
+  }
+
+  // Refresh every live connection now (foreground resume); the doorbell push
+  // already woke the process, this pulls the content over HTTP.
+  pollAll(): void {
+    this.conns.forEach((conn: NtfyConnection) => {
+      conn.pollOnce();
     });
   }
 

@@ -16,9 +16,11 @@ interface RegisterBody {
 // app-alive heartbeat fresh so the sidecar knows when to skip the Huawei
 // push (a live app already gets the message over the ntfy WebSocket).
 export class PushRegister {
-  // Registers the Push Kit token with every enabled server's sidecar
-  // (deduplicated by host), so a doorbell push arrives no matter which
-  // ntfy server the message came from.
+// Registers the Push Kit token with every enabled server's sidecar
+// (deduplicated by host), so a doorbell push arrives no matter which
+// ntfy server the message came from. The sidecar keeps a list of tokens
+// and pushes the doorbell to each of them; content arrives later over the
+// HTTP catch-up (NtfyConnection poll).
   static async registerAll(servers: NtfyServerConfig[]): Promise<void> {
     try {
       const token: string = await pushService.getToken();
@@ -43,14 +45,6 @@ export class PushRegister {
     }
   }
 
-  // Fire-and-forget; called from the connection poll timer (60s).
-  static heartbeat(server: string): void {
-    if (server.length === 0) {
-      return;
-    }
-    postJson(sidecarBase(server) + '/heartbeat', '{}').catch(() => {
-    });
-  }
 }
 
 function sidecarBase(server: string): string {
