@@ -215,30 +215,6 @@
     {
       "name": "no_messages",
       "value": "No messages"
-    },
-    {
-      "name": "keepalive_title",
-      "value": "Running in background"
-    },
-    {
-      "name": "keepalive_running",
-      "value": "Running · receiving notifications"
-    },
-    {
-      "name": "keepalive_connecting",
-      "value": "Connecting to server…"
-    },
-    {
-      "name": "keepalive_reconnecting",
-      "value": "Reconnecting…"
-    },
-    {
-      "name": "keepalive_error_auth",
-      "value": "Token auth failed, open the app to check"
-    },
-    {
-      "name": "keepalive_error_server",
-      "value": "Server unreachable, open the app to retry"
     }
   ]
 }

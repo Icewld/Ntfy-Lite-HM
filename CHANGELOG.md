@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-22
+
+### Changed
+
+- Notification shade now carries only the doorbell push (type-0 generic text) and
+  per-message content notifications; the persistent "background running"
+  notification and its 60s status refresh are gone
+- The dataTransfer continuous task and BACKGROUND running lock are kept, so
+  background WebSocket reception (and thus content notifications) is unaffected
+
 ## [1.1.0] - 2026-12-22
 
 ### Added

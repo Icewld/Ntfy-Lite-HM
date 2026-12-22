@@ -215,30 +215,6 @@
     {
       "name": "no_messages",
       "value": "暂无消息"
-    },
-    {
-      "name": "keepalive_title",
-      "value": "后台运行中"
-    },
-    {
-      "name": "keepalive_running",
-      "value": "运行中 · 实时接收通知"
-    },
-    {
-      "name": "keepalive_connecting",
-      "value": "正在连接服务器…"
-    },
-    {
-      "name": "keepalive_reconnecting",
-      "value": "重新连接中…"
-    },
-    {
-      "name": "keepalive_error_auth",
-      "value": "令牌认证失败，打开应用检查设置"
-    },
-    {
-      "name": "keepalive_error_server",
-      "value": "服务器连接失败，打开应用重试"
     }
   ]
 }

@@ -89,7 +89,6 @@ export class NtfyHub {
   private refresh(): void {
     const agg: ConnStatus = this.aggregate();
     this.onAggregate(agg);
-    KeepAlive.updateStatus(agg);
   }
 
   private persist(): void {
