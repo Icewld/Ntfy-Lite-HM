@@ -6,7 +6,17 @@ set -euo pipefail
 
 PROJ="$(cd "$(dirname "$0")/.." && pwd)"
 SIGN="$PROJ/signing"
-LIB="/home/ning/workspace/HarmonyDev/command-line-tools/sdk/default/openharmony/toolchains/lib"
+# Resolve the SDK toolchains lib dir: env override first, then derive from hdc.
+LIB="${NTFY_HM_SDK_LIB:-}"
+if [ -z "$LIB" ]; then
+  HDC_BIN="$(readlink -f "$(command -v hdc)" 2>/dev/null || true)"
+  [ -n "$HDC_BIN" ] && LIB="$(cd "$(dirname "$HDC_BIN")" && pwd)/lib"
+fi
+if [ ! -f "$LIB/hap-sign-tool.jar" ]; then
+  echo "hap-sign-tool.jar not found under '${LIB:-<unset>}'." >&2
+  echo "Install command-line-tools, put hdc on PATH, or export NTFY_HM_SDK_LIB=<...>/toolchains/lib." >&2
+  exit 1
+fi
 OH_P12="$LIB/OpenHarmony.p12"
 OH_PWD="123456"
 APP_P12="$SIGN/ntfylite.p12"

@@ -1,6 +1,7 @@
 import { router } from '@kit.ArkUI';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { common } from '@kit.AbilityKit';
+import { bundleManager } from '@kit.AbilityKit';
 import { i18n } from '@kit.LocalizationKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { NtfyHub } from '../service/NtfyHub';
@@ -11,7 +12,20 @@ import {
 
 const TAG: string = 'SettingsPage';
 const DOMAIN: number = 0x0001;
+// Fallback only: the About page shows the version actually installed
+// (see installedVersion below), so this constant can never go stale on screen.
 const APP_VERSION: string = '1.1.0';
+
+// Read versionName from the installed bundle so Settings → About always
+// matches AppScope/app.json5; fall back to the constant if unavailable.
+function installedVersion(): string {
+  try {
+    return bundleManager.getBundleInfoForSelfSync(
+      bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
+  } catch (e) {
+    return APP_VERSION;
+  }
+}
 
 // By-reference @Builder params: ArkTS requires an explicit interface.
 interface ChipParams {
@@ -462,7 +476,7 @@ struct SettingsPage {
               .fontSize(14)
               .fontColor($r('app.color.text_secondary'))
             Blank()
-            Text(APP_VERSION)
+            Text(installedVersion())
               .fontSize(14)
               .fontColor($r('app.color.text_secondary'))
           }
