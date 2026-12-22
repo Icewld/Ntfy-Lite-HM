@@ -124,8 +124,8 @@ export class NtfyHub {
           this.onServerStatus(cfg.id, s);
           this.refresh();
         },
-        (m: NtfyMessage) => {
-          MessageStore.add(m);
+        (m: NtfyMessage): boolean => {
+          return MessageStore.add(m);
         },
         () => {
           this.persist();

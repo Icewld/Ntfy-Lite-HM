@@ -14,7 +14,7 @@ const WATCHDOG_SILENCE_MS: number = 180000;
 const POLL_INTERVAL_MS: number = 60 * 1000;
 
 export type StatusCallback = (s: ConnStatus) => void;
-export type MessageCallback = (m: NtfyMessage) => void;
+export type MessageCallback = (m: NtfyMessage) => boolean;
 export type PersistCallback = () => void;
 
 // One live subscription to a single ntfy server. NtfyHub owns one instance
@@ -346,7 +346,12 @@ export class NtfyConnection {
       this.cfg.lastTime = m.time;
       this.onPersistCb();
     }
-    this.onMessageCb(m);
-    Notifier.notify(m);
+    // Notify only for messages that were newly stored. ntfy replays the last
+    // cached message on every connect (inclusive `since`), and that replay
+    // must not re-raise the previous notification.
+    const added: boolean = this.onMessageCb(m);
+    if (added) {
+      Notifier.notify(m);
+    }
   }
 }

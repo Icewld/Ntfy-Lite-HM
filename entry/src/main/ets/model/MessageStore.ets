@@ -7,6 +7,7 @@ import { NtfyMessage } from './NtfyMessage';
 const TAG: string = 'MessageStore';
 const DOMAIN: number = 0x0001;
 const MAX_MESSAGES: number = 1000;
+const MAX_TOMBSTONES: number = 500;
 const FILE_NAME: string = 'ntfy_messages.json';
 
 // Persistent message history. New messages arrive newest-first from the
@@ -14,6 +15,10 @@ const FILE_NAME: string = 'ntfy_messages.json';
 // previously received messages survive restarts and can be deleted.
 export class MessageStore {
   private static msgs: NtfyMessage[] = [];
+  // Tombstones of deleted message keys ("server|id"). ntfy replays cached
+  // messages (its `since` filter is inclusive), so without tombstones a
+  // deleted message would resurrect on the next launch/reconnect.
+  private static deleted: string[] = [];
   private static ctx: common.Context | undefined = undefined;
   private static loaded: boolean = false;
 
@@ -41,7 +46,26 @@ export class MessageStore {
       fileIo.readSync(file.fd, buf);
       fileIo.closeSync(file);
       const text: string = new util.TextDecoder('utf-8').decodeToString(new Uint8Array(buf));
-      const arr = JSON.parse(text) as Record<string, Object>[];
+      // New format: {"msgs":[...],"deleted":[...]}. Legacy format: a bare
+      // array of message records; keep reading it so upgrades don't lose
+      // history.
+      const parsed: Object | null = JSON.parse(text);
+      let arr: Record<string, Object>[] = [];
+      let del: string[] = [];
+      if (Array.isArray(parsed)) {
+        arr = parsed as Record<string, Object>[];
+      } else if (parsed !== null && parsed !== undefined) {
+        const obj: Record<string, Object> = parsed as Record<string, Object>;
+        const m: Object | undefined = obj['msgs'];
+        if (m !== undefined && Array.isArray(m)) {
+          arr = m as Record<string, Object>[];
+        }
+        const d: Object | undefined = obj['deleted'];
+        if (d !== undefined && Array.isArray(d)) {
+          del = d as string[];
+        }
+      }
+      MessageStore.deleted = del;
       for (let i = 0; i < arr.length && MessageStore.msgs.length < MAX_MESSAGES; i++) {
         const m: NtfyMessage | undefined = NtfyMessage.fromRecord(arr[i]);
         if (m !== undefined) {
@@ -54,11 +78,19 @@ export class MessageStore {
     }
   }
 
-  static add(m: NtfyMessage): void {
+  // Returns true only when the message is newly stored. Connections use this
+  // to decide whether to raise a notification: ntfy replays the last cached
+  // message on every (re)connect because its `since` filter is inclusive,
+  // and that replay must not re-notify.
+  static add(m: NtfyMessage): boolean {
+    const k: string = MessageStore.key(m);
+    if (MessageStore.deleted.includes(k)) {
+      return false;
+    }
     for (let i = 0; i < MessageStore.msgs.length; i++) {
       const x: NtfyMessage = MessageStore.msgs[i];
       if (x.server === m.server && x.id === m.id) {
-        return;
+        return false;
       }
     }
     MessageStore.msgs.unshift(m);
@@ -67,12 +99,21 @@ export class MessageStore {
     }
     MessageStore.notify();
     MessageStore.persist();
+    return true;
   }
 
   static remove(m: NtfyMessage): void {
     MessageStore.msgs = MessageStore.msgs.filter((x: NtfyMessage): boolean => {
       return !(x.server === m.server && x.id === m.id);
     });
+    const k: string = MessageStore.key(m);
+    if (!MessageStore.deleted.includes(k)) {
+      MessageStore.deleted.push(k);
+      if (MessageStore.deleted.length > MAX_TOMBSTONES) {
+        MessageStore.deleted =
+          MessageStore.deleted.slice(MessageStore.deleted.length - MAX_TOMBSTONES);
+      }
+    }
     MessageStore.notify();
     MessageStore.persist();
   }
@@ -89,6 +130,10 @@ export class MessageStore {
     }
   }
 
+  private static key(m: NtfyMessage): string {
+    return m.server + '|' + m.id;
+  }
+
   private static persist(): void {
     const ctx: common.Context | undefined = MessageStore.ctx;
     if (!ctx) {
@@ -100,7 +145,11 @@ export class MessageStore {
       for (let i = 0; i < MessageStore.msgs.length; i++) {
         records.push(MessageStore.msgs[i].toRecord());
       }
-      const text: string = JSON.stringify(records);
+      const payload: Record<string, Object> = {
+        'msgs': records,
+        'deleted': MessageStore.deleted
+      };
+      const text: string = JSON.stringify(payload);
       const file = fileIo.openSync(path,
         fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
       fileIo.writeSync(file.fd, text);

@@ -58,7 +58,9 @@ export class Notifier {
   }
 
   private static publish(req: notificationManager.NotificationRequest): void {
-    notificationManager.publish(req).catch((e: Error) => {
+    notificationManager.publish(req).then(() => {
+      hilog.info(DOMAIN, TAG, 'publish ok id=%{public}d', req.id);
+    }).catch((e: Error) => {
       hilog.warn(DOMAIN, TAG, 'publish failed: %{public}s', e.message);
     });
   }
