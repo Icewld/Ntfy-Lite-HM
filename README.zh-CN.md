@@ -4,7 +4,8 @@
 [English](README.md)
 
 运行在 **HarmonyOS NEXT** 上的轻量 [ntfy](https://ntfy.sh) 客户端（ArkTS 编写）。
-通过 WebSocket 订阅一个或多个 ntfy topic，接收系统通知——无账号、无云端，只有你自己的服务器。
+订阅一个或多个 ntfy topic；一个自托管的小 sidecar 把华为门铃推到每一台注册设备，
+应用再用 HTTP 补齐消息内容——无账号、无云端，只有你自己的服务器。
 
 协议用法参考 [binwiederhier/ntfy-android](https://github.com/binwiederhier/ntfy-android)。
 
@@ -17,24 +18,24 @@
 ## 功能
 
 - **多服务器**——独立添加、编辑、删除、开关各台 ntfy 服务器；每台可填逗号分隔的多个 topic
-- **WebSocket 实时接收**（`<topics>/ws`），断线指数退避重连（1s→60s），重连带 `since=`
-  补发离线期间发布的消息
+- **门铃实时推送**——自托管 sidecar（`vps/ntfy-push-sidecar/`）经 SSE 订阅你的 topic，
+  向每台注册设备推一条华为 Push 门铃；应用在启动、回前台、点门铃时补拉内容，
+  另有 60 秒轮询兜底。华为服务器只见到通用门铃文案，见不到消息内容
 - **系统通知**——收到消息即发布通知；带 `click` 字段的消息点击通知可打开链接
 - **恰一次语义**——消息持久化并带删除墓碑：重启不重弹、删除不复活
-- **后台保活**——`startBackgroundRunning(['dataTransfer'])` 持续任务 + 5 分钟轮询兜底；
-  3 分钟静默看门狗在连接空闲时强制重连
+- **无后台任务**——系统没有可冻结、可回收的持续任务：送达 = 门铃 + HTTP 补拉，
+  应用被杀死也照样收门铃
 - **应用内语言与主题**——跟随系统 / 简体中文 / English，跟随系统 / 浅色 / 深色，重启保持
-- **可选华为推送兜底**——VPS sidecar（`vps/ntfy-push-sidecar/`）经 SSE 订阅 topic，
-  应用被冻结或杀死时改用华为 Push 送达加密通知；华为服务器只见密文，不见明文
+- **可选加密模式**——保留一条休眠的 AES-256 通知管线（sidecar `pushType` 6/2），
+  供偏好「华为服务器只见密文」的部署启用
 
 ## 已知限制
 
 - **实况窗（Live View）**：第三方应用无法直接创建
-  `NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW` 通知（SDK d.ts 限制），改用同 ID 文本通知
-  每 5 分钟刷新内容近似实现。
+  `NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW` 通知（SDK d.ts 限制），消息改以普通
+  内容通知送达。
 - **开机自启**：第三方应用不能订阅 `BOOT_COMPLETED`；重启手机后需手动打开一次应用。
 - **自签名证书服务器**：默认信任系统 CA；自签名证书需先在系统设置中安装 CA。
-- **dataTransfer 回收**：持续任务约 10 分钟无流量会被系统回收；5 分钟轮询保证持续有流量。
 
 ## 架构
 
@@ -49,18 +50,17 @@ entry/src/main/ets/
 ├── pages/
 │   ├── Index.ets                   # 主界面：消息列表
 │   └── SettingsPage.ets            # 服务器、语言、主题、关于
-├── push/                           # 华为推送兜底（sidecar 协议）
+├── push/                           # 华为推送：门铃送达（+ 休眠的加密模式）
 │   ├── NtfyPushExt.ets             # RemoteNotificationExtensionAbility
 │   ├── PushBackground.ets          # 后台推送注册
-│   ├── PushCrypto.ets              # sidecar 载荷 AES-256 解密
+│   ├── PushCrypto.ets              # 休眠加密模式的 AES-256 解密
 │   ├── PushRegister.ets            # push token 链路
 │   └── PushSecret.ets.example      # 共享密钥模板（复制后填写）
 ├── service/
 │   ├── NtfyHub.ets                 # 多服务器生命周期
-│   ├── NtfyConnection.ets          # WebSocket、重连、轮询、看门狗
-│   ├── Notifier.ets                # 系统通知发布
-│   └── KeepAlive.ets               # 后台持续任务
-vps/ntfy-push-sidecar/              # 兜底桥：SSE + 华为 Push REST
+│   ├── NtfyConnection.ets          # HTTP 轮询、补拉、每服务器状态
+│   └── Notifier.ets                # 系统通知发布
+vps/ntfy-push-sidecar/              # 门铃桥：SSE + 华为 Push REST
 ```
 
 ## 快速开始
@@ -102,6 +102,10 @@ hdc install -r signing/ntfylite-huawei-signed.hap
 ## 参与贡献
 
 见 [CONTRIBUTING.md](CONTRIBUTING.md)。项目没有 CI，提 PR 前请按其中的手动测试清单跑一遍。
+
+## 致谢
+
+本项目在 AI 编码助手「猫猫」（DeepSeek Harness）协助下完成；设计、测试与发布由作者把关。
 
 ## 许可证
 
