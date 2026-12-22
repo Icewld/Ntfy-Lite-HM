@@ -179,6 +179,30 @@
     {
       "name": "status_error_server",
       "value": "服务器连接失败"
+    },
+    {
+      "name": "about_repo",
+      "value": "开源仓库"
+    },
+    {
+      "name": "about_license",
+      "value": "许可证"
+    },
+    {
+      "name": "about_issues",
+      "value": "问题反馈"
+    },
+    {
+      "name": "about_releases",
+      "value": "版本历史"
+    },
+    {
+      "name": "about_privacy",
+      "value": "无账号 · 无追踪"
+    },
+    {
+      "name": "about_privacy_hint",
+      "value": "消息仅经过你配置的 ntfy 服务器，不上传任何个人数据"
     }
   ]
 }

@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2026-12-22
+
+### Added
+
+- Settings → About now lists the open-source repository, license, issue
+  tracker and release history as tappable links, plus a one-line privacy
+  note (no account, no tracking; messages travel only through the ntfy
+  server you configure)
+
 ## [1.2.0] - 2026-12-22
 
 ### Changed

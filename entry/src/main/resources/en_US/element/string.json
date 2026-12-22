@@ -179,6 +179,30 @@
     {
       "name": "status_error_server",
       "value": "Server connection failed"
+    },
+    {
+      "name": "about_repo",
+      "value": "Open source"
+    },
+    {
+      "name": "about_license",
+      "value": "License"
+    },
+    {
+      "name": "about_issues",
+      "value": "Report issues"
+    },
+    {
+      "name": "about_releases",
+      "value": "Release notes"
+    },
+    {
+      "name": "about_privacy",
+      "value": "No account, no tracking"
+    },
+    {
+      "name": "about_privacy_hint",
+      "value": "Messages travel only through the ntfy server you configure"
     }
   ]
 }

@@ -12,9 +12,13 @@ import {
 
 const TAG: string = 'SettingsPage';
 const DOMAIN: number = 0x0001;
+const REPO_URL: string = 'https://github.com/Icewld/Ntfy-Lite-HM';
+const ISSUES_URL: string = REPO_URL + '/issues';
+const RELEASES_URL: string = REPO_URL + '/releases';
+const LICENSE_URL: string = 'https://www.apache.org/licenses/LICENSE-2.0';
 // Fallback only: the About page shows the version actually installed
 // (see installedVersion below), so this constant can never go stale on screen.
-const APP_VERSION: string = '1.1.0';
+const APP_VERSION: string = '1.2.1';
 
 // Read versionName from the installed bundle so Settings → About always
 // matches AppScope/app.json5; fall back to the constant if unavailable.
@@ -73,6 +77,57 @@ struct SettingsPage {
 
   private hostCtx(): common.Context | undefined {
     return this.getUIContext().getHostContext();
+  }
+
+  private openUrl(url: string): void {
+    const ctx = this.hostCtx();
+    if (!ctx) {
+      return;
+    }
+    try {
+      (ctx as common.UIAbilityContext).openLink(url);
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'openLink failed: %{public}s', url);
+    }
+  }
+
+  @Builder
+  aboutLink(label: ResourceStr, value: string, url: string) {
+    Row() {
+      Text(label)
+        .fontSize(14)
+        .fontColor($r('app.color.text_secondary'))
+      Blank()
+      Text(value)
+        .fontSize(14)
+        .fontColor($r('app.color.text_secondary'))
+    }
+    .width('100%')
+    .padding(12)
+    .borderRadius(12)
+    .backgroundColor($r('app.color.card_bg'))
+    .margin({ bottom: 8 })
+    .onClick(() => {
+      this.openUrl(url);
+    })
+  }
+
+  @Builder
+  aboutPrivacy() {
+    Column() {
+      Text($r('app.string.about_privacy'))
+        .fontSize(14)
+        .fontColor($r('app.color.text_secondary'))
+      Text($r('app.string.about_privacy_hint'))
+        .fontSize(12)
+        .fontColor($r('app.color.text_secondary'))
+        .margin({ top: 4 })
+    }
+    .width('100%')
+    .padding(12)
+    .borderRadius(12)
+    .backgroundColor($r('app.color.card_bg'))
+    .alignItems(HorizontalAlign.Start)
   }
 
   private applyTheme(): void {
@@ -471,6 +526,11 @@ struct SettingsPage {
 
           this.sectionHeader($r('app.string.sec_about'))
 
+          this.aboutLink($r('app.string.about_repo'), 'github.com/Icewld/Ntfy-Lite-HM', REPO_URL)
+          this.aboutLink($r('app.string.about_license'), 'Apache-2.0', LICENSE_URL)
+          this.aboutLink($r('app.string.about_issues'), 'GitHub Issues', ISSUES_URL)
+          this.aboutLink($r('app.string.about_releases'), 'GitHub Releases', RELEASES_URL)
+
           Row() {
             Text($r('app.string.about_version'))
               .fontSize(14)
@@ -484,6 +544,8 @@ struct SettingsPage {
           .padding(12)
           .borderRadius(12)
           .backgroundColor($r('app.color.card_bg'))
+
+          this.aboutPrivacy()
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
