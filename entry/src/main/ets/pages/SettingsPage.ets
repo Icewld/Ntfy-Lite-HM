@@ -2,6 +2,7 @@ import { router } from '@kit.ArkUI';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { common } from '@kit.AbilityKit';
 import { i18n } from '@kit.LocalizationKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { NtfyHub } from '../service/NtfyHub';
 import {
   SettingsStore, NtfyServerConfig, AppPrefs, newId, hostOf,
@@ -175,12 +176,22 @@ struct SettingsPage {
       SettingsStore.savePrefs(ctx, p).catch(() => {
       });
     }
-    if (v === LANG_ZH) {
-      i18n.System.setAppPreferredLanguage('zh-Hans');
-    } else if (v === LANG_EN) {
-      i18n.System.setAppPreferredLanguage('en-Latn');
-    } else {
-      i18n.System.setAppPreferredLanguage('system');
+    // The i18n "follow system" sentinel is 'default' (see @ohos.i18n.d.ts:
+    // "If the preferred language is set to default, the application's language
+    // will be the same as the system language"). 'system' is not a valid
+    // language tag: it throws 890001, and since this runs synchronously inside
+    // a chip onClick the throw used to crash the whole page.
+    try {
+      if (v === LANG_ZH) {
+        i18n.System.setAppPreferredLanguage('zh-Hans');
+      } else if (v === LANG_EN) {
+        i18n.System.setAppPreferredLanguage('en-Latn');
+      } else {
+        i18n.System.setAppPreferredLanguage('default');
+      }
+    } catch (e) {
+      hilog.warn(DOMAIN, TAG, 'setAppPreferredLanguage failed: %{public}s',
+        (e as Error).message);
     }
   }
 
